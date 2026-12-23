@@ -1,0 +1,102 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sports Post Viewer</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f3f5f7;
+  margin: 0;
+  padding: 25px;
+}
+main {
+  max-width: 750px;
+  margin: auto;
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+}
+h1 { color: #176b43; }
+p { line-height: 1.7; }
+small { color: #777; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Sports Updates</h1>
+  <p id="category"></p>
+  <p id="description">Loading post...</p>
+  <p id="content"></p>
+  <small id="postid"></small>
+</main>
+
+<script>
+const params = new URLSearchParams(location.search);
+const xmlParam = params.get("xml");
+const postId = params.get("id") || "sports-post";
+
+function showXML(xmlText) {
+  const doc = new DOMParser().parseFromString(
+    xmlText, "application/xml"
+  );
+
+  if (doc.querySelector("parsererror")) {
+    throw new Error("Invalid XML");
+  }
+
+  const get = name =>
+    doc.querySelector(name)?.textContent || "";
+
+  document.getElementById("title").textContent =
+    get("title") || "Sports Updates";
+
+  document.getElementById("category").textContent =
+    get("category");
+
+  document.getElementById("description").textContent =
+    get("description");
+
+  document.getElementById("content").textContent =
+    get("content");
+
+  document.getElementById("postid").textContent =
+    "Post ID: " + postId;
+}
+
+async function loadPost() {
+  try {
+    if (!xmlParam) {
+      const response = await fetch("file.xml");
+      if (!response.ok) throw new Error("XML file not found");
+      showXML(await response.text());
+      return;
+    }
+
+    if (xmlParam.startsWith("data:")) {
+      const base64 = xmlParam.split(",")[1];
+      const bytes = Uint8Array.from(
+        atob(base64), c => c.charCodeAt(0)
+      );
+      showXML(new TextDecoder().decode(bytes));
+    } else {
+      const url = new URL(xmlParam);
+      if (url.origin !== location.origin) {
+        throw new Error("Only same-site XML URLs are allowed");
+      }
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("XML could not load");
+      showXML(await response.text());
+    }
+  } catch (error) {
+    document.getElementById("description").textContent =
+      "Could not load the post: " + error.message;
+  }
+}
+
+loadPost();
+</script>
+</body>
+</html>
