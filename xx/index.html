@@ -1,0 +1,137 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sports URL Generator</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #eef2f5;
+  padding: 25px;
+}
+main {
+  max-width: 650px;
+  margin: auto;
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+}
+input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  margin: 8px 0 18px;
+}
+button {
+  padding: 12px 18px;
+  background: #16734b;
+  color: white;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+#result {
+  overflow-wrap: anywhere;
+  margin-top: 20px;
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Sports URL Generator</h1>
+<p>Create a public link for your own Sports post.</p>
+
+<label>Post title</label>
+<input id="title" value="Sports Live Updates">
+
+<label>Category</label>
+<input id="category" value="Sports">
+
+<label>Description</label>
+<input id="description"
+value="Latest sports news and match updates.">
+
+<label>Post ID</label>
+<input id="postid" value="sports-post-6722">
+
+<button onclick="generate()">Generate URL</button>
+
+<div id="result"></div>
+</main>
+
+<script>
+function generate() {
+  const title = document.getElementById("title").value;
+  const category = document.getElementById("category").value;
+  const description =
+    document.getElementById("description").value;
+  const id = document.getElementById("postid").value;
+
+  if (!title.trim() || !id.trim()) {
+    alert("Enter a title and Post ID.");
+    return;
+  }
+
+  const xml =
+    '<?xml version="1.0" encoding="UTF-8"?>' +
+    '<post>' +
+    '<title>' + escapeXML(title) + '</title>' +
+    '<category>' + escapeXML(category) + '</category>' +
+    '<description>' + escapeXML(description) +
+    '</description>' +
+    '<content>Welcome to our sports updates page.</content>' +
+    '</post>';
+
+  const bytes = new TextEncoder().encode(xml);
+  let binary = "";
+  bytes.forEach(b => binary += String.fromCharCode(b));
+
+  const encoded = btoa(binary);
+  const viewer = new URL("viewer.html", location.href);
+  viewer.searchParams.set(
+    "xml", "data:application/xml;base64," + encoded
+  );
+  viewer.searchParams.set("id", id);
+
+  const link = viewer.href;
+
+  document.getElementById("result").innerHTML = "";
+
+  const heading = document.createElement("h3");
+  heading.textContent = "Your Public URL:";
+
+  const output = document.createElement("p");
+  output.textContent = link;
+
+  const copy = document.createElement("button");
+  copy.textContent = "Copy URL";
+  copy.onclick = async () => {
+    await navigator.clipboard.writeText(link);
+    copy.textContent = "Copied!";
+  };
+
+  const open = document.createElement("a");
+  open.href = link;
+  open.target = "_blank";
+  open.rel = "noopener";
+  open.textContent = "Open Sports Post";
+
+  const result = document.getElementById("result");
+  result.append(heading, output, copy, document.createElement("br"),
+                open);
+}
+
+function escapeXML(value) {
+  return value.replace(/[<>&'"]/g, char => ({
+    "<": "&lt;",
+    ">": "&gt;",
+    "&": "&amp;",
+    "'": "&apos;",
+    '"': "&quot;"
+  })[char]);
+}
+</script>
+</body>
+</html>
